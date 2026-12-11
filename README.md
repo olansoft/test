@@ -1,15 +1,35 @@
 # git-collision-demo
 
-一个用来演示 git 提交哈希的示例仓库。
+一个用来演示 git 提交哈希（SHA-1）的示例仓库。
 
-其中有两笔提交的哈希前 5 位相同，可用下面的命令找到它们：
+## 亮点
+
+`main` 是一条直线历史，其中有两笔提交的哈希前 5 位完全相同。
+
+这两笔的 tree 或内容可能不同，唯一被刻意控制的是提交时间戳——
+git 会把 author / committer 的时间戳算进哈希，时间一改，哈希就完全变了，
+所以只要肯枚举时间戳，前缀撞车并不难。
+
+## 怎么查出来
+
+任意 bash 环境（含 Git Bash）：
 
 ```bash
-git log --all --pretty=format:"%h %s" | sort | uniq -c -w5
+git log --format="%h %s" | cut -c1-5 | sort | uniq -d
 ```
 
-或者用更直观的方式：
+PowerShell：
 
-```bash
-git log --all --format="%h %s" | cut -c1-5 | sort | uniq -d
+```powershell
+git log --format="%h" |
+  ForEach-Object { $_.Substring(0, 5) } |
+  Group-Object | Where-Object Count -gt 1
 ```
+
+## 顺带一提
+
+`git log --abbrev-commit` 默认显示 7 位。前 5 位相同并不影响 git 解析引用——
+短哈希出现歧义时，git 会自动加长到唯一前缀。
+
+`git rev-list HEAD --count` 数的是从 HEAD 可追溯的提交，因为这里是直线历史，
+所以它等于仓库的全部提交数。
